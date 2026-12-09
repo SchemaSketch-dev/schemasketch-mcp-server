@@ -3,6 +3,25 @@
 `schemasketch-mcp-server`, the local (stdio) SchemaSketch MCP server. Versions follow
 [Semantic Versioning](https://semver.org).
 
+## 1.3.3 (2026-12-09)
+
+- Newer DBML syntax no longer breaks a diagram. An optional relationship
+  (`Ref: posts.user_id >? users.id`, `?` on either side) used to keep the `?` in the
+  table name and point at a table that doesn't exist; it now resolves, and the optional
+  side is recorded. A `checks { }` or `records { }` block inside a table used to turn into
+  fake columns; checks are now read, and `records` and any other unknown sub-block are
+  skipped.
+- `export_sql` writes check constraints: column `check:` and table `checks { }` become
+  `CHECK (...)`, named ones as `CONSTRAINT name CHECK (...)`, in all four dialects.
+- `get_dbml_syntax_guide` documents checks and optional relationships, and lists the DBML
+  blocks that are kept but not drawn.
+- Includes the 1.3.2 README change, which was never published to npm.
+
+## 1.3.2 (2026-11-24)
+
+- README shows a live example diagram (a SchemaSketch share link that updates when the
+  diagram is edited). No code changes.
+
 ## 1.3.1 (2026-11-18)
 
 - Listed in the official MCP Registry as `dev.schemasketch/mcp-server`: `mcpName` in

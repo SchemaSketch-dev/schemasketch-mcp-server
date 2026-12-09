@@ -153,6 +153,7 @@ export function toSQL(schema, dialect = 'postgres') {
       if (col.default !== null && col.default !== undefined) {
         line += ` DEFAULT ${resolveDefault(dialect, col.default, /^bool/i.test(col.type))}`;
       }
+      if (col.check) line += ` CHECK (${col.check})`;
       colLines.push(line);
     }
     if (pkCols.length) {
@@ -162,6 +163,10 @@ export function toSQL(schema, dialect = 'postgres') {
       if (!idx.unique || idx.pk) continue;
       const constraint = idx.name ? `CONSTRAINT ${quoteIdent(dialect, idx.name)} ` : '';
       colLines.push(`  ${constraint}UNIQUE (${idx.columns.map((c) => indexColumn(dialect, c)).join(', ')})`);
+    }
+    for (const check of table.checks || []) {
+      const constraint = check.name ? `CONSTRAINT ${quoteIdent(dialect, check.name)} ` : '';
+      colLines.push(`  ${constraint}CHECK (${check.expression})`);
     }
     lines.push(colLines.join(',\n'));
     lines.push(');');

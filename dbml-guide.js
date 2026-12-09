@@ -34,6 +34,13 @@ TABLES
   (possibly composite) primary key instead; [name: '...'] sets an explicit
   index name.
 
+  Check constraints (exported to SQL as CHECK): on a column, or in a checks block
+  inside the Table block. Expressions go in backticks.
+    qty int [not null, check: \`qty >= 0\`]
+    checks {
+      \`start_date < end_date\` [name: 'valid_range']
+    }
+
 RELATIONSHIPS (declare after the tables, not inside them)
   Ref: posts.user_id > users.id [delete: cascade, update: restrict]
   >  many-to-one (left side has the foreign key)   <  one-to-many (reversed)
@@ -42,6 +49,9 @@ RELATIONSHIPS (declare after the tables, not inside them)
   key's referential actions - one of cascade, restrict, set null, set
   default, no action. Omit either to leave that action at the database's
   default.
+  A ? beside the operator marks that side optional (zero-or-one/many), e.g.
+  Ref: posts.editor_id >? users.id. It is kept, but the diagram draws it like
+  a normal relationship.
 
 ENUMS
   Enum status {
@@ -56,6 +66,11 @@ SUBJECT AREAS (purely visual — group related tables under a labeled, colored r
     invoices
     payments
   }
+
+OTHER DBML
+  TablePartial (shared columns, injected with ~name) works. Other newer DBML blocks
+  (records sample data, sticky notes, DiagramView, Dep lineage, Metadata, custom
+  properties) are kept in the text but not drawn or exported; don't rely on them.
 
 RULES
   - Table and column names: no spaces (use snake_case). Every table needs at least one column.

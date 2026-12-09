@@ -115,6 +115,7 @@ function applyColumnSettings(col, settingsStr) {
   }
   if (parsed.default !== undefined) col.default = parsed.default;
   if (parsed.note !== undefined) col.note = parsed.note;
+  if (parsed.check !== undefined) col.check = stripBackticks(parsed.check);
   // handle key: value forms of ref (ref: > table.col) that split() above may have
   // captured as key "ref" value "> table.col" since it contains ':'
   for (const raw of splitTopLevel(settingsStr, ',')) {
@@ -156,6 +157,33 @@ function normalizeRefAction(value) {
   return ['cascade', 'restrict', 'set null', 'set default', 'no action'].includes(s) ? s : null;
 }
 
+function markOptional(ref, fromMark, toMark) {
+  if (fromMark) ref.fromOptional = true;
+  if (toMark) ref.toOptional = true;
+}
+
+function stripBackticks(value) {
+  const s = String(value).trim();
+  return s.length >= 2 && s.startsWith('`') && s.endsWith('`') ? s.slice(1, -1).trim() : s;
+}
+
+// Skips a "name ... {" sub-block that starts at lines[li] and returns the index of
+// its closing line. Braces inside quotes or backticks don't count.
+function skipSubBlock(lines, li) {
+  let depth = 0;
+  for (let i = li; i < lines.length; i++) {
+    let quote = null;
+    for (const ch of lines[i]) {
+      if (quote) { if (ch === quote) quote = null; continue; }
+      if (ch === "'" || ch === '"' || ch === '`') quote = ch;
+      else if (ch === '{') depth++;
+      else if (ch === '}') depth--;
+    }
+    if (depth <= 0) return i;
+  }
+  return lines.length - 1;
+}
+
 function parseRefLine(body, refs, name) {
   // body like: table1.col > table2.col   or  table1.col <> table2.col
   // optionally followed by a trailing [delete: cascade, update: restrict] settings bracket.
@@ -165,17 +193,19 @@ function parseRefLine(body, refs, name) {
     body = bracketMatch[1];
     settingsStr = bracketMatch[2];
   }
-  const m = body.match(/^(.+?)\s*(<>|>|<|-)\s*(.+)$/);
+  // A "?" beside the operator marks that side optional (DBML 2026): a >? b, a ?> b.
+  const m = body.match(/^(.+?)\s*(\?)?(<>|>|<|-)(\?)?\s*(.+)$/);
   if (!m) return;
   const from = parseRefEndpoint(m[1]);
-  const type = m[2];
-  const to = parseRefEndpoint(m[3]);
+  const type = m[3];
+  const to = parseRefEndpoint(m[5]);
   // fromColumn/toColumn are the first column; fromColumns/toColumns list them all (composite refs).
   const ref = {
     fromTable: from.table, fromColumn: from.column, toTable: to.table, toColumn: to.column, type,
     fromColumns: from.columns, toColumns: to.columns,
   };
   if (name) ref.name = name;
+  markOptional(ref, m[2], m[4]);
   if (settingsStr) {
     const parsed = parseSettingsList(settingsStr);
     if (parsed.delete !== undefined) ref.onDelete = normalizeRefAction(parsed.delete);
@@ -409,6 +439,28 @@ export function parseSchema(source) {
           if (nm) table.note = unquote(nm[1].trim());
           continue;
         }
+        if (/^checks\s*\{/i.test(line)) {
+          const end = skipSubBlock(lines, li);
+          const body = lines.slice(li, end + 1).join('\n');
+          const innerChecks = body.slice(body.indexOf('{') + 1, body.lastIndexOf('}'));
+          for (const raw of innerChecks.split('\n')) {
+            const entry = raw.trim();
+            if (!entry) continue;
+            const bm = entry.match(/^(`[^`]*`|\S.*?)\s*(?:\[(.*)\])?$/);
+            if (!bm) continue;
+            const settings = bm[2] ? parseSettingsList(bm[2]) : {};
+            (table.checks ||= []).push({ expression: stripBackticks(bm[1]), name: settings.name ?? null });
+          }
+          li = end;
+          continue;
+        }
+        // Any other "word ... {" sub-block (records, and whatever DBML adds next) is
+        // not a column: skip it whole so its lines don't turn into fake columns.
+        // DBML text stays the source of truth, so nothing is lost.
+        if (!/^Indexes\b/i.test(line) && /^[A-Za-z_]\w*\b[^\[{]*(\[[^\]]*\])?\s*\{/.test(line)) {
+          li = skipSubBlock(lines, li);
+          continue;
+        }
         if (/^Indexes\s*\{?/i.test(line)) {
           // Entries look like "(a, b) [unique]", "col [name: 'foo']", or a
           // bare "col" for a plain single-column index. Composite entries
@@ -500,13 +552,15 @@ export function parseSchema(source) {
   for (const table of tables) {
     for (const col of table.columns) {
       if (col.inlineRef) {
-        const m = col.inlineRef.match(/^(<>|>|<|-)\s*(.+)$/);
+        const m = col.inlineRef.match(/^(\?)?(<>|>|<|-)(\?)?\s*(.+)$/);
         if (m) {
-          const to = parseRefEndpoint(m[2]);
-          refs.push({
-            fromTable: table.name, fromColumn: col.name, toTable: to.table, toColumn: to.column, type: m[1],
+          const to = parseRefEndpoint(m[4]);
+          const ref = {
+            fromTable: table.name, fromColumn: col.name, toTable: to.table, toColumn: to.column, type: m[2],
             fromColumns: [col.name], toColumns: to.columns,
-          });
+          };
+          markOptional(ref, m[1], m[3]);
+          refs.push(ref);
         }
       }
     }

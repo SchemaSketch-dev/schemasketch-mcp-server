@@ -13,6 +13,10 @@ your [SchemaSketch](https://schemasketch.dev) database diagrams: list them, read
 DBML, validate it, and convert to and from SQL, Laravel migrations and Eloquent models,
 Mermaid and PlantUML.
 
+[![Example: SaaS app (teams, billing, projects)](https://schemasketch.dev/api/public/diagrams/LSuBn7lbBYp8pdxAW3wQfb/image.svg)](https://schemasketch.dev/view?token=LSuBn7lbBYp8pdxAW3wQfb)
+
+<sub>This diagram is live: it's a SchemaSketch share link, so it updates when the diagram is edited.</sub>
+
 ## 1. Get a token
 
 Sign in at [schemasketch.dev/app](https://schemasketch.dev/app) (free), click

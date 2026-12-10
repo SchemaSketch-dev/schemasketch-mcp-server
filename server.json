@@ -3,7 +3,7 @@
   "name": "dev.schemasketch/mcp-server",
   "title": "SchemaSketch",
   "description": "Design database diagrams in DBML: create, edit, validate, export SQL, Laravel, Mermaid.",
-  "version": "1.3.3",
+  "version": "1.3.4",
   "websiteUrl": "https://schemasketch.dev/mcp",
   "repository": {
     "url": "https://github.com/SchemaSketch-dev/schemasketch-mcp-server",
@@ -16,7 +16,7 @@
     {
       "registryType": "npm",
       "identifier": "schemasketch-mcp-server",
-      "version": "1.3.3",
+      "version": "1.3.4",
       "transport": { "type": "stdio" },
       "environmentVariables": [
         {

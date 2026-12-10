@@ -1,7 +1,7 @@
 {
   "name": "schemasketch-mcp-server",
   "mcpName": "dev.schemasketch/mcp-server",
-  "version": "1.3.3",
+  "version": "1.3.4",
   "description": "MCP server exposing SchemaSketch diagrams to MCP-compatible AI clients: list, read, create, edit, validate, and export as SQL, Laravel migrations, or Laravel Eloquent models.",
   "type": "module",
   "main": "index.js",
@@ -44,7 +44,7 @@
     "erd"
   ],
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.30.0",
-    "zod": "^3.24.1"
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
   }
 }

@@ -3,6 +3,16 @@
 `schemasketch-mcp-server`, the local (stdio) SchemaSketch MCP server. Versions follow
 [Semantic Versioning](https://semver.org).
 
+## 1.3.4 (2026-12-09)
+
+- Security: dependency updates that close every `npm audit` advisory.
+  `@modelcontextprotocol/sdk` 1.30.0 → 1.32.2 (fixes the SDK advisory and brings patched
+  `cross-spawn`, `hono`, `@hono/node-server` and `fast-uri`), `zod` 3 → 4 (memory
+  exhaustion on oversized inputs is fixed only in zod 4). No tool or argument changes.
+  Validation error wording now comes from zod 4 (for example "Invalid option: expected
+  one of ..."), and tool schemas no longer advertise `additionalProperties: false`;
+  unknown arguments are still ignored, as before.
+
 ## 1.3.3 (2026-12-09)
 
 - Newer DBML syntax no longer breaks a diagram. An optional relationship
